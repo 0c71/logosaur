@@ -11,7 +11,7 @@ A tiny, colorful, structured logger for Bun, Node and Deno, with
 **zero dependencies**. Short Go-style levels, `key=value` fields, and nothing
 else dragged into your `node_modules`. Rawr.
 
-![logosaur output in a terminal](assets/demo.svg)
+![logosaur output in a terminal](https://raw.githubusercontent.com/0c71/logosaur/main/assets/demo.svg)
 
 - **Zero dependencies**: one package of about 9 kB, nothing to audit but itself
 - **Fast**: the quickest import of the popular loggers, text three times as
@@ -242,7 +242,7 @@ cd bench && bun install && bun run size && bun run import && bun run speed
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/0c71/logosaur/blob/main/LICENSE)
 
 ---
 

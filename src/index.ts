@@ -1,17 +1,3 @@
-/**
- * A tiny, colorful, structured logger with zero dependencies: Go-style levels,
- * `key=value` fields, and text, JSON or logfmt lines.
- *
- * @example
- * ```ts
- * import { log } from "@0c71/logosaur";
- *
- * log.info("🦖 hatched", { name: "rex", mood: "very hungry" });
- * // 14:02:03 INF 🦖 hatched name=rex mood="very hungry"
- * ```
- *
- * @module
- */
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
