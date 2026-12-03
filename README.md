@@ -24,6 +24,30 @@ That's the whole install. logosaur has **zero dependencies**, so it's one small
 package (about 5 kB) and nothing else: no tree of transitive installs, nothing
 to audit but the one file. 🦴
 
+## How it compares
+
+|                       | logosaur  | pino     | winston  | tslog    | consola  |
+| --------------------- | --------- | -------- | -------- | -------- | -------- |
+| Packages installed    | **1**     | 13       | 28       | 1        | 1        |
+| Install size          | **14 kB** | 1.2 MB   | 1.9 MB   | 980 kB   | 310 kB   |
+| Import, Node / Bun    | **4 / 6 ms** | 18 / 18 ms | 31 / 29 ms | 20 / 12 ms | 14 / 10 ms |
+| JSON lines/s, Node / Bun | 1.1M / **2.6M** | **2.7M / 2.6M** | 290k / 530k | 550k / 700k | |
+| Text lines/s, Node / Bun | **830k / 1.2M** |  |  | 280k / 320k | 100k / 120k |
+
+logosaur is the smallest install by far and the quickest to import. It writes
+text lines three times as fast as tslog and eight to ten times as fast as
+consola. On Bun it writes JSON as fast as pino; on Node pino is about two and a
+half times faster, so if raw JSON throughput on Node is what you need, pick pino.
+
+Each line has a message and four fields, written to a sink that throws it away.
+Every logger runs in its own process, on Node 24 and Bun 1.4, on one Windows
+desktop. tslog's code-position lookup is off, so it's formatting against
+formatting. Run it yourself:
+
+```bash
+cd bench && bun install && bun run size && bun run import && bun run speed
+```
+
 ## Usage
 
 ```ts

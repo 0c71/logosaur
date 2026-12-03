@@ -1,0 +1,16 @@
+{
+  "name": "logosaur-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "size": "node size.mjs",
+    "import": "node import.mjs && bun import.mjs",
+    "speed": "node speed.mjs && bun speed.mjs"
+  },
+  "dependencies": {
+    "consola": "^3.4.2",
+    "pino": "^10.4.0",
+    "tslog": "^5.5.0",
+    "winston": "^3.19.0"
+  }
+}
