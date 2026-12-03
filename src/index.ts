@@ -1,57 +1,85 @@
+/**
+ * A tiny, colorful, structured logger with zero dependencies: Go-style levels,
+ * `key=value` fields, and text, JSON or logfmt lines.
+ *
+ * @example
+ * ```ts
+ * import { log } from "@0c71/logosaur";
+ *
+ * log.info("🦖 hatched", { name: "rex", mood: "very hungry" });
+ * // 14:02:03 INF 🦖 hatched name=rex mood="very hungry"
+ * ```
+ *
+ * @module
+ */
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
-// how each line is written
+/** how each line is written: `"text"`, `"json"` or `"logfmt"` */
 type Format = "text" | "json" | "logfmt";
 
-// anything with a write method, like process.stderr
+/** anything with a write method, like `process.stderr` */
 interface Writer {
+  /** takes one line, with its newline */
   write(chunk: string): unknown;
+  /** a terminal: colors turn on by themselves */
   isTTY?: boolean;
 }
 
-// reshapes a field before it is logged, at any depth
+/** reshapes a field before it is logged, at any depth */
 type Replacer = (key: string, value: unknown) => unknown;
 
+/** a level, quietest first */
+type Level = "debug" | "info" | "warn" | "error" | "fatal";
+
+/** how a logger from {@link createLogger} writes its lines */
 interface Options {
-  // the quietest level that gets through (default "info")
+  /** the quietest level that gets through (default `"info"`) */
   level?: Level;
-  // shown before every message, as "prefix:"
+  /** shown before every message, as `prefix:` */
   prefix?: string;
-  // added to every line
+  /** added to every line */
   fields?: object;
-  // show the time on text lines (default true)
+  /** show the time on text lines (default `true`) */
   time?: boolean;
-  // an IANA time zone for the clock, like "America/New_York" (default: local)
+  /** an IANA time zone for the clock, like `"America/New_York"` (default: local) */
   timeZone?: string;
-  // "text" (default), "json" or "logfmt"
+  /** `"text"` (default), `"json"` or `"logfmt"` */
   format?: Format;
-  // force colors on or off (default: on for a terminal, off with NO_COLOR)
+  /** force colors on or off (default: on for a terminal, off with `NO_COLOR`) */
   color?: boolean;
-  // where lines go (default process.stderr)
+  /** where lines go (default `process.stderr`) */
   output?: Writer;
-  // also append every line, without colors, to this file or to each day's file
+  /** also append every line, without colors, to this file or to each day's file */
   file?: string | ((day: string) => string);
-  // reshapes fields before they are logged
+  /** reshapes fields before they are logged */
   replacer?: Replacer;
-  // the clock, handy for tests
+  /** the clock, handy for tests */
   now?: () => Date;
 }
 
+/** logs a message at one level, with optional fields */
 type Log = (msg: string, fields?: object) => void;
 
+/** a logger: a method per level, each taking a message and optional fields */
 interface Logger {
+  /** `DBG`: hidden unless the level is `"debug"` */
   debug: Log;
+  /** `INF`: the default level */
   info: Log;
+  /** `WRN` */
   warn: Log;
+  /** `ERR` */
   error: Log;
-  // logs, then exits with code 1
+  /** `FTL`: logs, then exits with code 1 */
   fatal: (msg: string, fields?: object) => never;
-  // a new logger that adds these fields to every line
+  /** a new logger that adds these fields to every line */
   with: (fields: object) => Logger;
-  // a new logger with this prefix
+  /** a new logger with this prefix */
   withPrefix: (prefix: string) => Logger;
+  /** changes the quietest level that gets through */
   setLevel: (level: Level) => void;
+  /** the quietest level that gets through */
   readonly level: Level;
 }
 
@@ -62,10 +90,10 @@ const levels = {
   warn: { rank: 2, label: "WRN", color: 192 },
   error: { rank: 3, label: "ERR", color: 204 },
   fatal: { rank: 4, label: "FTL", color: 134 },
-} as const;
-
-// "debug" | "info" | "warn" | "error" | "fatal", from the table above
-type Level = keyof typeof levels;
+} as const satisfies Record<
+  Level,
+  { rank: number; label: string; color: number }
+>;
 
 const bold = "\x1b[1m";
 const faint = "\x1b[2m";
@@ -101,7 +129,7 @@ const shaper =
   (key: string, value: unknown): unknown =>
     normalize(replacer ? replacer(key, value) : value);
 
-// a value as text: quoted when it is empty or has spaces, = or quotes
+/** a value as text: quoted when it is empty or has spaces, `=` or quotes */
 const formatValue = (value: unknown): string => {
   if (value === null || value === undefined) return "<nil>";
   if (Array.isArray(value)) return `[${value.map(formatValue).join(" ")}]`;
@@ -135,8 +163,10 @@ const plain = (value: unknown, depth = 0): boolean => {
   return true;
 };
 
-// the fields as [key, value] pairs: nested objects flattened (a.b=1) and
-// empty values left out
+/**
+ * the fields as `[key, value]` pairs: nested objects flattened (`a.b=1`) and
+ * empty values left out
+ */
 const pairs = (fields: object, replacer?: Replacer): [string, unknown][] => {
   const shape = shaper(replacer);
   const out: [string, unknown][] = [];
@@ -209,6 +239,17 @@ const makeClock = (timeZone?: string) => {
   };
 };
 
+/**
+ * a new logger
+ *
+ * @example
+ * ```ts
+ * const log = createLogger({ level: "debug", timeZone: "America/New_York" });
+ *
+ * log.info("🦖 hatched", { name: "rex" });
+ * // 14:02:03 INF 🦖 hatched name=rex
+ * ```
+ */
 const createLogger = (options: Options = {}): Logger => {
   const {
     prefix,
@@ -353,7 +394,7 @@ const createLogger = (options: Options = {}): Logger => {
   };
 };
 
-// a ready-made logger: info and up, to stderr
+/** a ready-made logger: info and up, to stderr */
 const log: Logger = createLogger();
 
 export {
@@ -363,6 +404,7 @@ export {
   pairs,
   type Format,
   type Level,
+  type Log,
   type Logger,
   type Options,
   type Replacer,
