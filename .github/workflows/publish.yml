@@ -1,0 +1,46 @@
+name: Publish
+
+# a tag like v0.2.0 publishes that version to npm and jsr
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # trusted publishing: npm and jsr check this run's identity, no tokens
+  id-token: write
+
+jobs:
+  # the tag, package.json and deno.json name the same version
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          npm_version="v$(node -p 'require("./package.json").version')"
+          jsr_version="v$(node -p 'require("./deno.json").version')"
+          test "$npm_version" = "$GITHUB_REF_NAME" && test "$jsr_version" = "$GITHUB_REF_NAME" \
+            || { echo "tag $GITHUB_REF_NAME, package.json $npm_version, deno.json $jsr_version"; exit 1; }
+
+  # npm, with signed provenance (prepublishOnly typechecks, tests and builds)
+  npm:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: bun install --frozen-lockfile
+      - run: npm publish
+
+  # jsr, from the typescript source
+  jsr:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: npx jsr publish

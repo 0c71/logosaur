@@ -16,6 +16,8 @@ jobs:
       - run: bun run typecheck
       - run: bun test
       - run: bun run build
+      # what jsr would publish, its types checked
+      - run: npx jsr publish --dry-run
 
   # the built package, on the node versions people use
   node:
