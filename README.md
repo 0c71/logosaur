@@ -21,7 +21,7 @@ bun add logosaur
 It works in Node too: `npm install logosaur`.
 
 That's the whole install. logosaur has **zero dependencies**, so it's one small
-package (about 5 kB) and nothing else: no tree of transitive installs, nothing
+package (about 6 kB) and nothing else: no tree of transitive installs, nothing
 to audit but the one file. 🦴
 
 ## How it compares
@@ -29,7 +29,7 @@ to audit but the one file. 🦴
 |                       | logosaur  | pino     | winston  | tslog    | consola  |
 | --------------------- | --------- | -------- | -------- | -------- | -------- |
 | Packages installed    | **1**     | 13       | 28       | 1        | 1        |
-| Install size          | **14 kB** | 1.2 MB   | 1.9 MB   | 980 kB   | 310 kB   |
+| Install size          | **16 kB** | 1.2 MB   | 1.9 MB   | 980 kB   | 310 kB   |
 | Import, Node / Bun    | **4 / 6 ms** | 18 / 18 ms | 31 / 29 ms | 20 / 12 ms | 14 / 10 ms |
 | JSON lines/s, Node / Bun | 1.1M / **2.6M** | **2.7M / 2.6M** | 290k / 530k | 550k / 700k | |
 | Text lines/s, Node / Bun | **830k / 1.2M** |  |  | 280k / 320k | 100k / 120k |
