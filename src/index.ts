@@ -121,6 +121,20 @@ const formatValue = (value: unknown): string => {
   return String(value);
 };
 
+// whether JSON.stringify writes a value as logosaur would without help: no
+// errors or bigints anywhere in it (too deep counts as no, so a loop is caught)
+const plain = (value: unknown, depth = 0): boolean => {
+  if (typeof value === "bigint") return false;
+  if (typeof value !== "object" || value === null) return true;
+  if (value instanceof Error || depth > 8) return false;
+
+  for (const item of Object.values(value)) {
+    if (!plain(item, depth + 1)) return false;
+  }
+
+  return true;
+};
+
 // the fields as [key, value] pairs: nested objects flattened (a.b=1) and
 // empty values left out
 const pairs = (fields: object, replacer?: Replacer): [string, unknown][] => {
@@ -156,28 +170,42 @@ const pairs = (fields: object, replacer?: Replacer): [string, unknown][] => {
   return out;
 };
 
-// the date and the time of day, in a time zone
+// the date and the time of day, in a time zone; the formatter is made on the
+// first line (it is slow to make), and a second's answer is kept for the
+// lines in the same second
 const makeClock = (timeZone?: string) => {
-  const format = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  let format: Intl.DateTimeFormat | undefined;
+  let second = Number.NaN;
+  let last = { day: "", time: "" };
 
   return (date: Date) => {
+    const now = Math.floor(date.getTime() / 1000);
+
+    // wait.
+    if (now === second) return last;
+
+    format ??= new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+
     const p = Object.fromEntries(
       format.formatToParts(date).map(({ type, value }) => [type, value]),
     );
 
-    return {
+    second = now;
+    last = {
       day: `${p.year}-${p.month}-${p.day}`,
       time: `${p.hour}:${p.minute}:${p.second}`,
     };
+
+    return last;
   };
 };
 
@@ -201,16 +229,28 @@ const createLogger = (options: Options = {}): Logger => {
   const shape = shaper(replacer);
   const madeDirs = new Set<string>();
 
-  // the fields as plain, nested data for json
-  const toData = (merged: object): object => {
+  // a json line in one pass: every field shaped, the line's own time, level,
+  // prefix and msg left as they are unless a field takes their name; flattened
+  // when the fields can't be written nested (a loop)
+  const toJson = (meta: object, merged: object): string => {
+    const line = { ...meta, ...merged };
+
+    // fast: nothing to reshape
+    if (!replacer && plain(merged)) return JSON.stringify(line);
+
     try {
-      return JSON.parse(
-        JSON.stringify(merged, (key, value) =>
-          key === "" ? value : shape(key, value),
-        ),
-      );
+      return JSON.stringify(line, function (this: unknown, key, value) {
+        const own =
+          key === "" ||
+          (this === line && Object.hasOwn(meta, key) && !Object.hasOwn(merged, key));
+
+        return own ? value : shape(key, value);
+      });
     } catch {
-      return Object.fromEntries(pairs(merged, replacer));
+      return JSON.stringify({
+        ...meta,
+        ...Object.fromEntries(pairs(merged, replacer)),
+      });
     }
   };
 
@@ -231,7 +271,7 @@ const createLogger = (options: Options = {}): Logger => {
     };
 
     if (format === "json") {
-      return JSON.stringify({ ...meta, ...toData(merged) });
+      return toJson(meta, merged);
     }
 
     const context = pairs(merged, replacer);

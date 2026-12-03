@@ -129,6 +129,22 @@ describe("text", () => {
     expect(lines).toEqual(["14:02:03 INF dinner"]);
   });
 
+  test("the clock moves on with the seconds", () => {
+    let date = at;
+    const { lines, logger } = make({ now: () => date });
+
+    logger.info("one");
+    logger.info("two");
+    date = new Date("2026-11-17T19:02:04.500Z");
+    logger.info("three");
+
+    expect(lines).toEqual([
+      "19:02:03 INF one",
+      "19:02:03 INF two",
+      "19:02:04 INF three",
+    ]);
+  });
+
   test("colors when asked", () => {
     const { lines, logger } = make({ color: true, time: false });
 
@@ -194,6 +210,44 @@ describe("formats", () => {
       msg: "hatched",
       egg: { size: "large" },
       err: "cracked",
+    });
+  });
+
+  test("json shapes fields, not the line's own keys", () => {
+    const { lines, logger } = make({
+      format: "json",
+      replacer: (key, value) =>
+        key === "msg" || key === "secret" ? "***" : value,
+    });
+
+    logger.info("hatched", { egg: { secret: "yolk" }, teeth: 60n });
+    logger.info("hatched", { msg: "mine" });
+
+    expect(lines.map((line) => JSON.parse(line))).toEqual([
+      {
+        time: "2026-11-17T19:02:03.000Z",
+        level: "info",
+        msg: "hatched",
+        egg: { secret: "***" },
+        teeth: "60",
+      },
+      { time: "2026-11-17T19:02:03.000Z", level: "info", msg: "***" },
+    ]);
+  });
+
+  test("json flattens fields with a loop", () => {
+    const { lines, logger } = make({ format: "json" });
+    const egg: Record<string, unknown> = { size: "large" };
+
+    egg.self = egg;
+    logger.info("hatched", { egg });
+
+    expect(JSON.parse(lines[0] ?? "")).toEqual({
+      time: "2026-11-17T19:02:03.000Z",
+      level: "info",
+      msg: "hatched",
+      "egg.size": "large",
+      "egg.self": "[circular]",
     });
   });
 
