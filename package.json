@@ -1,6 +1,6 @@
 {
   "name": "logosaur",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A tiny, colorful, zero-dependency structured logger for Bun and TypeScript. Rawr.",
   "keywords": [
     "log",
