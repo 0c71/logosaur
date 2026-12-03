@@ -18,10 +18,15 @@ else dragged into your `node_modules`. Rawr.
 bun add logosaur
 ```
 
-It works in Node too: `npm install logosaur`.
+It works in Node and Deno too:
+
+```bash
+npm install logosaur
+deno add jsr:@0c71/logosaur
+```
 
 That's the whole install. logosaur has **zero dependencies**, so it's one small
-package (about 6 kB) and nothing else: no tree of transitive installs, nothing
+package (about 8 kB) and nothing else: no tree of transitive installs, nothing
 to audit but the one file. 🦴
 
 ## How it compares
@@ -29,7 +34,7 @@ to audit but the one file. 🦴
 |                       | logosaur  | pino     | winston  | tslog    | consola  |
 | --------------------- | --------- | -------- | -------- | -------- | -------- |
 | Packages installed    | **1**     | 13       | 28       | 1        | 1        |
-| Install size          | **16 kB** | 1.2 MB   | 1.9 MB   | 980 kB   | 310 kB   |
+| Install size          | **19 kB** | 1.2 MB   | 1.9 MB   | 980 kB   | 310 kB   |
 | Import, Node / Bun    | **4 / 6 ms** | 18 / 18 ms | 31 / 29 ms | 20 / 12 ms | 14 / 10 ms |
 | JSON lines/s, Node / Bun | 1.1M / **2.6M** | **2.7M / 2.6M** | 290k / 530k | 550k / 700k | |
 | Text lines/s, Node / Bun | **830k / 1.2M** |  |  | 280k / 320k | 100k / 120k |
@@ -112,6 +117,33 @@ const cave = log.withPrefix("cave");
 cave.info("echo");
 // 14:02:03 INF cave: echo
 ```
+
+## Request logging
+
+One line per request, for [Hono](https://hono.dev) and
+[Elysia](https://elysiajs.com): info, warn for a 4xx, error for a 5xx.
+
+```ts
+import { Hono } from "hono";
+import { logosaur } from "logosaur/hono";
+
+const app = new Hono().use(logosaur());
+```
+
+```ts
+import { Elysia } from "elysia";
+import { logosaur } from "logosaur/elysia";
+
+const app = new Elysia().use(logosaur());
+```
+
+```
+14:02:03 INF request method=GET path=/eggs status=200 ms=1.2
+14:02:04 WRN request method=POST path=/nope status=404 ms=0.3
+```
+
+Pass your own logger to set its level, format or fields:
+`logosaur(log.with({ service: "park" }))`.
 
 ## Options
 

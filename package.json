@@ -1,16 +1,29 @@
 {
   "name": "logosaur",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A tiny, colorful, zero-dependency structured logger for Bun and TypeScript. Rawr.",
   "keywords": [
     "log",
     "logger",
     "logging",
     "structured",
+    "structured-logging",
+    "json",
     "logfmt",
     "bun",
+    "deno",
+    "node",
     "typescript",
-    "color"
+    "color",
+    "tiny",
+    "fast",
+    "lightweight",
+    "zero-dependency",
+    "hono",
+    "elysia",
+    "middleware",
+    "pino-alternative",
+    "consola-alternative"
   ],
   "license": "MIT",
   "repository": {
@@ -26,6 +39,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "import": "./dist/hono.js"
+    },
+    "./elysia": {
+      "types": "./dist/elysia.d.ts",
+      "import": "./dist/elysia.js"
     }
   },
   "files": [
@@ -33,13 +54,27 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target node && tsc -p tsconfig.build.json",
+    "build": "bun build src/index.ts src/hono.ts src/elysia.ts --outdir dist --target node --splitting --packages external && tsc -p tsconfig.build.json",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "bun run typecheck && bun test && bun run build"
   },
+  "peerDependencies": {
+    "elysia": ">=1.1",
+    "hono": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "elysia": {
+      "optional": true
+    },
+    "hono": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/bun": "^1.4.4",
+    "elysia": "^1.4.32",
+    "hono": "^4.13.23",
     "typescript": "^7.0.2"
   }
 }

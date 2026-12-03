@@ -354,7 +354,7 @@ const createLogger = (options: Options = {}): Logger => {
 };
 
 // a ready-made logger: info and up, to stderr
-const log = createLogger();
+const log: Logger = createLogger();
 
 export {
   createLogger,
